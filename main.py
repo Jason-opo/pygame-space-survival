@@ -191,21 +191,19 @@ class Player(pygame.sprite.Sprite):
         self.hidden = False
         self.hide_time = 0
         self.gun = 1
-        self.gunpow = 1
+        self.gunpow = 1  # 1 means no temporary weapon bonus remains.
         self.gun_time = 0
         self.shoot_time = 0
         self.luckp = 0
         self.luck_time = 0
+        self.luck_base = None
 
     def update (self):
         now = pygame.time.get_ticks()
         if self.gunpow > 1 and now - self.gun_time > 4250:
             self.gun -= 1
+            self.gunpow -= 1
             self.gun_time = now
-
-        if self.luckp == 1 and now - self.luck_time > 3000:
-            self.luckp = 0
-            self.luck_time = now 
  
         if self.hidden and now - self.hide_time > 1000:
             self.hidden = False
@@ -247,11 +245,15 @@ class Player(pygame.sprite.Sprite):
         self.rect.center = (WIDTH/2, HEIGHT+500)
 
     def gunup(self):
-        self.gun += 1
-        self.gunpow += 1
+        # Count only added projectiles, so decay cannot consume shop upgrades.
+        if self.gun < 20:
+            self.gun += 1
+            self.gunpow += 1
         self.gun_time = pygame.time.get_ticks()
 
     def luck(self, luck):
+        if not self.luckp:
+            self.luck_base = luck
         self.luckp = 1
         luck -= 0.1
         if luck < 0.3:
@@ -447,6 +449,10 @@ while running:
                 show_pause = True
         
     #更新遊戲
+    # Restore the pre-pickup threshold, including any purchased luck upgrades.
+    if player.luckp == 1 and pygame.time.get_ticks() - player.luck_time > 3000:
+        luck = player.luck_base
+        player.luckp = 0
     all_sprites.update()
 
     key_p = pygame.key.get_pressed()  

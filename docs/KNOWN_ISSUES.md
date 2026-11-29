@@ -1,9 +1,9 @@
-# Known Issues in the Preserved Game
+# Fixed and Remaining Issues
 
-This preparation fixes resource lookup and shutdown only. The following gameplay behaviors remain visible in the original code.
+The single-file design is retained. Resource lookup and shutdown were fixed during preparation; temporary weapon and luck expiry were subsequently fixed at the owner's request.
 
-1. **Weapon decay can disable shooting.** `Player.gunup()` increments both `gun` and `gunpow`. `Player.update()` decrements `gun` every time more than 4,250 ms has elapsed while `gunpow > 1`, but never decreases `gunpow` or clamps the lower bound of `gun`. After one pickup, repeated decay can reach zero or negative values. `shoot()` creates bullets only when `gun >= 1`. Reproduced with a controlled clock.
-2. **Luck is not restored after its timer.** A pickup reduces the global drop threshold by 0.1, with a minimum of 0.3. After more than 3,000 ms, `update()` only clears `luckp`; it does not restore the previous threshold. Reproduced with a controlled clock. Returning from the shop recalculates the threshold from purchased upgrades.
+1. **Fixed: weapon decay could disable shooting.** `gunpow - 1` now counts the actual temporary projectiles. Decay decrements both `gun` and `gunpow`, stopping when no temporary projectiles remain. Pickups at the 20-projectile cap only refresh the timer, preventing excess decay from consuming shop upgrades.
+2. **Fixed: luck did not expire.** The first pickup saves the pre-pickup threshold in `luck_base`. Repeated pickups retain that baseline and refresh the shared timer. The main loop restores the saved threshold after more than 3,000 ms, before collision/drop checks, then clears `luckp`. A new player created after shopping starts with no active temporary effect.
 3. **Pause and shop time count toward timers.** Sprite updates stop while these screens wait for input, but `pygame.time.get_ticks()` continues. Cooldowns, hiding, and power timers therefore see elapsed time when play resumes.
 4. **Returning from the shop resets the player.** It restores three lives, rebuilds health and weapon settings from purchased upgrades, and removes temporary on-screen objects. This is existing behavior, not persistent inventory or a save system.
 5. **Late shop progression is not capped at ten.** `g_rate` increases by 1, then subtracts 0.1 if above 10; it continues growing by 0.9 per visit rather than stopping at 10.

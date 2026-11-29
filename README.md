@@ -4,7 +4,7 @@
 
 A small desktop space shooter built with Python and Pygame as a learning project based on a video tutorial. Move a spaceship, shoot incoming asteroids, collect power-ups, and spend earned coins on upgrades between score milestones.
 
-The original single-file design and Traditional Chinese game interface are retained. This repository adds setup instructions and small fixes for resource paths and closing the game. It is a learning project with documented limitations, not a production game.
+The original single-file design and Traditional Chinese game interface are retained. This repository adds setup instructions and small fixes for resource paths, closing the game, and temporary power-up expiry. It is a learning project with documented limitations, not a production game.
 
 ## Game Features
 
@@ -89,7 +89,7 @@ The shop opens when the total score **exceeds** the current threshold, initially
 
 ```text
 pygame-space-survival/
-├── main.py                    # Original game, with path and shutdown fixes
+├── main.py                    # Original game, with small bug fixes
 ├── requirements.txt           # Pygame runtime dependency
 ├── .gitignore
 ├── README.md
@@ -99,6 +99,8 @@ pygame-space-survival/
 ├── sound/                     # Original music and sound effects
 ├── licenses/
 │   └── PopGothic-OFL.txt
+├── tests/
+│   └── test_powerups.py        # Temporary bonus regression tests
 └── docs/
     ├── KNOWN_ISSUES.md
     ├── VALIDATION.md
@@ -120,7 +122,9 @@ For a fuller showcase, add a screenshot of shooting with visible projectiles and
 
 ## Known Limitations
 
-The original gameplay logic is preserved. Weapon decay can eventually reduce the projectile count to zero, and the luck power-up's timer does not restore its previous drop threshold. Pause/shop screens do not freeze elapsed-time timers. See [known issues](docs/KNOWN_ISSUES.md) and [validation scope](docs/VALIDATION.md).
+Temporary weapon bonuses now decay one projectile at a time after intervals longer than 4.25 seconds, stopping at the pre-pickup firepower. Pickups refresh the timer; at the 20-projectile cap they refresh it without adding another bonus. Purchased weapon upgrades are retained.
+
+Luck pickups stack down to the original 0.3 threshold floor and refresh a shared timer. More than 3 seconds after the last pickup, the threshold returns to its pre-pickup value, including purchased upgrades. Pause/shop screens still do not freeze elapsed-time timers. See [remaining known issues](docs/KNOWN_ISSUES.md) and [validation scope and test commands](docs/VALIDATION.md).
 
 ## Acknowledgments
 
