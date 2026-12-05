@@ -2,9 +2,6 @@ import pygame
 import random
 import os
 
-# Resolve bundled resources relative to this script, not the working directory.
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-
 FPS = 60
 WIDTH = 500
 HEIGHT = 600
@@ -22,46 +19,46 @@ pygame.display.set_caption("星際大戰")
 clock = pygame.time.Clock()
 
 #載入圖片
-bg_img = pygame.image.load(os.path.join(BASE_DIR, "img", "銀河.jfif")).convert()
-player_img = pygame.image.load(os.path.join(BASE_DIR, "img", "飛機.png")).convert()
+bg_img = pygame.image.load(os.path.join("img", "銀河.jfif")).convert()
+player_img = pygame.image.load(os.path.join("img", "飛機.png")).convert()
 player_mini_img = pygame.transform.scale(player_img, (40, 30))
 player_mini_img.set_colorkey(BLACK)
-rock_img = pygame.image.load(os.path.join(BASE_DIR, "img", "rock.png")).convert()
+rock_img = pygame.image.load(os.path.join("img", "rock.png")).convert()
 pygame.display.set_icon(rock_img)
-bullet_img = pygame.image.load(os.path.join(BASE_DIR, "img", "bullet.png")).convert()
+bullet_img = pygame.image.load(os.path.join("img", "bullet.png")).convert()
 expl_anim = {}
 expl_anim['lg'] = []
 expl_anim['sm'] = []
 expl_anim['player'] = []
 for i in range(8):
-    expl_img = pygame.image.load(os.path.join(BASE_DIR, "img", f"expl{i}.png")).convert()
+    expl_img = pygame.image.load(os.path.join("img", f"expl{i}.png")).convert()
     expl_img.set_colorkey(BLACK)
     expl_anim['lg'].append(pygame.transform.scale(expl_img, (100, 100)))
     expl_anim['sm'].append(pygame.transform.scale(expl_img, (30, 30)))
-    player_expl_img = pygame.image.load(os.path.join(BASE_DIR, "img", f"player_expl{i}.png")).convert()
+    player_expl_img = pygame.image.load(os.path.join("img", f"player_expl{i}.png")).convert()
     player_expl_img.set_colorkey(BLACK)
     expl_anim['player'].append(pygame.transform.scale(player_expl_img, (300, 300)))
 power_imgs = {}
-power_imgs['shield'] = pygame.image.load(os.path.join(BASE_DIR, "img", "shield.png")).convert()
-power_imgs['gun'] = pygame.image.load(os.path.join(BASE_DIR, "img", "gun.png")).convert()
-power_imgs['armer'] = pygame.image.load(os.path.join(BASE_DIR, "img", "armer.png")).convert()
-power_imgs['luck'] = pygame.image.load(os.path.join(BASE_DIR, "img", "luck.png")).convert()
+power_imgs['shield'] = pygame.image.load(os.path.join("img", "shield.png")).convert()
+power_imgs['gun'] = pygame.image.load(os.path.join("img", "gun.png")).convert()
+power_imgs['armer'] = pygame.image.load(os.path.join("img", "armer.png")).convert()
+power_imgs['luck'] = pygame.image.load(os.path.join("img", "luck.png")).convert()
 
 #載入音樂、音效
 
-shoot_sound = pygame.mixer.Sound(os.path.join(BASE_DIR, "sound", "shoot.wav"))
-gun_sound = pygame.mixer.Sound(os.path.join(BASE_DIR, "sound", "pow1.wav"))
-shield_sound = pygame.mixer.Sound(os.path.join(BASE_DIR, "sound", "pow0.wav"))
-die_sound = pygame.mixer.Sound(os.path.join(BASE_DIR, "sound", "rumble.ogg"))
+shoot_sound = pygame.mixer.Sound(os.path.join("sound", "shoot.wav"))
+gun_sound = pygame.mixer.Sound(os.path.join("sound", "pow1.wav"))
+shield_sound = pygame.mixer.Sound(os.path.join("sound", "pow0.wav"))
+die_sound = pygame.mixer.Sound(os.path.join("sound", "rumble.ogg"))
 expl_sounds = [
-    pygame.mixer.Sound(os.path.join(BASE_DIR, "sound", "expl0.wav")), 
-    pygame.mixer.Sound(os.path.join(BASE_DIR, "sound", "expl1.wav"))
+    pygame.mixer.Sound(os.path.join("sound", "expl0.wav")), 
+    pygame.mixer.Sound(os.path.join("sound", "expl1.wav"))
 ]
-pygame.mixer.music.load(os.path.join(BASE_DIR, "sound", "background.ogg"))
+pygame.mixer.music.load(os.path.join("sound", "background.ogg"))
 
 
 #下載字體
-font_name = os.path.join(BASE_DIR, "font.ttf")
+font_name = os.path.join("font.ttf")
 def draw_text(surf, text, size, x, y):
     font = pygame.font.Font(font_name, size)
     text_surface = font.render(text, True, WHITE)
@@ -191,19 +188,21 @@ class Player(pygame.sprite.Sprite):
         self.hidden = False
         self.hide_time = 0
         self.gun = 1
-        self.gunpow = 1  # 1 means no temporary weapon bonus remains.
+        self.gunpow = 1
         self.gun_time = 0
         self.shoot_time = 0
         self.luckp = 0
         self.luck_time = 0
-        self.luck_base = None
 
     def update (self):
         now = pygame.time.get_ticks()
         if self.gunpow > 1 and now - self.gun_time > 4250:
             self.gun -= 1
-            self.gunpow -= 1
             self.gun_time = now
+
+        if self.luckp == 1 and now - self.luck_time > 3000:
+            self.luckp = 0
+            self.luck_time = now 
  
         if self.hidden and now - self.hide_time > 1000:
             self.hidden = False
@@ -245,15 +244,11 @@ class Player(pygame.sprite.Sprite):
         self.rect.center = (WIDTH/2, HEIGHT+500)
 
     def gunup(self):
-        # Count only added projectiles, so decay cannot consume shop upgrades.
-        if self.gun < 20:
-            self.gun += 1
-            self.gunpow += 1
+        self.gun += 1
+        self.gunpow += 1
         self.gun_time = pygame.time.get_ticks()
 
     def luck(self, luck):
-        if not self.luckp:
-            self.luck_base = luck
         self.luckp = 1
         luck -= 0.1
         if luck < 0.3:
@@ -429,14 +424,10 @@ while running:
             #取得輸入
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
-                    running = False
-                    waiting = False
+                    pygame.quit()
                 elif event.type == pygame.KEYDOWN:
                     show_pause = False
                     waiting = False
-
-    if not running:
-        break
 
     clock.tick(FPS)
     #取得輸入
@@ -449,10 +440,6 @@ while running:
                 show_pause = True
         
     #更新遊戲
-    # Restore the pre-pickup threshold, including any purchased luck upgrades.
-    if player.luckp == 1 and pygame.time.get_ticks() - player.luck_time > 3000:
-        luck = player.luck_base
-        player.luckp = 0
     all_sprites.update()
 
     key_p = pygame.key.get_pressed()  
@@ -534,4 +521,4 @@ while running:
     draw_progress(screen, score_p, goal_p, 0, HEIGHT-7)
     pygame.display.update()
 
-pygame.quit()
+pygame.quit
